@@ -36,7 +36,7 @@ Advanced web application for slicing STL files for LPBF (Laser Powder Bed Fusion
 
 ```bash
 # Clone the repository
-git clone <your-repo-url>
+git clone https://github.com/adarshshiv/lpbf_slicer_with_exposure_metrics
 cd lpbf-slicer
 
 # Install dependencies
