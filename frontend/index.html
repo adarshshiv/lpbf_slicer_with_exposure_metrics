@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LPBF STL Slicer - Metal 3D Printing Analysis</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="icon">⚡</span>
+                    LPBF STL Slicer
+                </h1>
+                <p class="app-subtitle">Laser Powder Bed Fusion | 400×400×400mm Build Volume</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section card" id="uploadSection">
+                <h2 class="section-title">Upload STL Model</h2>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <p class="upload-text">Drag & drop your STL file here</p>
+                    <p class="upload-subtext">or click to browse</p>
+                    <input type="file" id="fileInput" accept=".stl" hidden>
+                    <button class="btn btn-primary" id="browseBtn">Browse Files</button>
+                </div>
+                <div class="file-info" id="fileInfo" style="display: none;">
+                    <p><strong>File:</strong> <span id="fileName"></span></p>
+                    <p><strong>Size:</strong> <span id="fileSize"></span></p>
+                </div>
+            </section>
+
+            <!-- Control Panel -->
+            <section class="control-panel card" id="controlPanel" style="display: none;">
+                <h2 class="section-title">Slicing Parameters</h2>
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="layerThickness">Layer Thickness (mm)</label>
+                        <input type="number" id="layerThickness" value="0.03" min="0.01" max="0.2" step="0.01">
+                        <span class="hint">Typical: 20-50 microns (0.02-0.05 mm)</span>
+                    </div>
+                    <button class="btn btn-success" id="sliceBtn">
+                        <span class="btn-icon">🔪</span>
+                        Start Slicing
+                    </button>
+                </div>
+            </section>
+
+            <!-- Model Info -->
+            <section class="model-info card" id="modelInfo" style="display: none;">
+                <h2 class="section-title">Model Information</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Dimensions (XYZ)</span>
+                        <span class="info-value" id="modelDimensions">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Volume</span>
+                        <span class="info-value" id="modelVolume">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Surface Area</span>
+                        <span class="info-value" id="modelSurfaceArea">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Fits on Bed</span>
+                        <span class="info-value" id="modelFit">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Mesh Resolution</span>
+                        <span class="info-value" id="meshResolution">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Mesh Quality</span>
+                        <span class="info-value" id="meshQuality">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Watertight</span>
+                        <span class="info-value" id="modelWatertight">—</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Model Orientation (3D Viewer) -->
+            <section class="orientation-section card" id="orientationSection" style="display: none;">
+                <h2 class="section-title">🔄 Model Orientation</h2>
+                <p class="section-subtitle">Optimize build orientation to minimize support structures</p>
+
+                <div class="viewer-3d-container" id="viewer3dContainer">
+                    <canvas id="viewer3d"></canvas>
+                    <div class="viewer-controls-overlay">
+                        <button class="viewer-btn" id="resetViewBtn" title="Reset Camera">📷</button>
+                        <button class="viewer-btn" id="toggleGridBtn" title="Toggle Grid">⊞</button>
+                    </div>
+                </div>
+
+                <div class="rotation-controls-panel">
+                    <div class="rotation-control-group">
+                        <label class="rotation-label">
+                            <span class="rotation-axis-label">Rotate X
+                                <span class="rotation-value" id="rotateXValue">0°</span>
+                            </span>
+                            <input type="range" id="rotateX" min="-180" max="180" value="0" step="5"
+                                class="rotation-slider">
+                        </label>
+                    </div>
+
+                    <div class="rotation-control-group">
+                        <label class="rotation-label">
+                            <span class="rotation-axis-label">Rotate Y
+                                <span class="rotation-value" id="rotateYValue">0°</span>
+                            </span>
+                            <input type="range" id="rotateY" min="-180" max="180" value="0" step="5"
+                                class="rotation-slider">
+                        </label>
+                    </div>
+
+                    <div class="rotation-control-group">
+                        <label class="rotation-label">
+                            <span class="rotation-axis-label">Rotate Z
+                                <span class="rotation-value" id="rotateZValue">0°</span>
+                            </span>
+                            <input type="range" id="rotateZ" min="-180" max="180" value="0" step="5"
+                                class="rotation-slider">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Position Controls -->
+                <div class="control-section">
+                    <h3 class="section-subtitle">Position on Bed</h3>
+                    <div class="rotation-control-group">
+                        <label class="rotation-label">
+                            <span class="rotation-axis-label">Position X
+                                <span class="rotation-value" id="positionXValue">200 mm</span>
+                            </span>
+                            <input type="range" id="positionX" min="0" max="400" value="200" step="5"
+                                class="rotation-slider">
+                        </label>
+                    </div>
+
+                    <div class="rotation-control-group">
+                        <label class="rotation-label">
+                            <span class="rotation-axis-label">Position Y
+                                <span class="rotation-value" id="positionYValue">200 mm</span>
+                            </span>
+                            <input type="range" id="positionY" min="0" max="400" value="200" step="5"
+                                class="rotation-slider">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="orientation-actions">
+                    <button class="btn btn-secondary" id="resetOrientationBtn">
+                        <span class="btn-icon">↺</span>
+                        Reset to Original
+                    </button>
+                    <button class="btn btn-success" id="applyOrientationBtn">
+                        <span class="btn-icon">✓</span>
+                        Apply Rotation
+                    </button>
+                </div>
+
+                <div class="orientation-preview-panel" id="orientationPreview">
+                    <div class="preview-stat">
+                        <span class="preview-label">Estimated Overhang:</span>
+                        <span class="preview-value" id="previewOverhang">—</span>
+                    </div>
+                    <div class="preview-stat">
+                        <span class="preview-label">Supports Required:</span>
+                        <span class="preview-value" id="previewSupports">—</span>
+                    </div>
+                    <div class="preview-stat">
+                        <span class="preview-label">Support Area:</span>
+                        <span class="preview-value" id="previewSupportArea">—</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Control Panel -->
+            <section class="analytics-section" id="analyticsSection" style="display: none;">
+                <h2 class="section-title">Build Analytics</h2>
+                <div class="analytics-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Layers</span>
+                            <span class="stat-value" id="totalLayers">—</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📏</div>
+                        <div class="stat-content">
+                            <span class="stat-label">Build Height</span>
+                            <span class="stat-value" id="buildHeight">—</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">⚡</div>
+                        <div class="stat-content">
+                            <span class="stat-label">Max Exposure</span>
+                            <span class="stat-value" id="maxExposure">—</span>
+                        </div>
+                    </div>
+                    <div class="stat-card" id="overhangCard">
+                        <div class="stat-icon">⚠️</div>
+                        <div class="stat-content">
+                            <span class="stat-label">Overhang Area (>45°)</span>
+                            <span class="stat-value" id="overhangArea">—</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📈</div>
+                        <div class="stat-content">
+                            <span class="stat-label">Avg Exposure</span>
+                            <span class="stat-value" id="avgExposure">—</span>
+                        </div>
+                    </div>
+                    <div class="stat-card" id="supportCard" style="display: none;">
+                        <div class="stat-icon">🔧</div>
+                        <div class="stat-content">
+                            <span class="stat-label">Support Structures</span>
+                            <span class="stat-value" id="supportNeeded">—</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Layer Viewer -->
+            <section class="viewer-section" id="viewerSection" style="display: none;">
+                <h2 class="section-title">Layer Viewer</h2>
+                <div class="viewer-container">
+                    <div class="layer-canvas-container">
+                        <canvas id="layerCanvas"></canvas>
+                        <div class="layer-info-overlay">
+                            <span id="currentLayerInfo">Layer 0 / 0</span>
+                        </div>
+                    </div>
+                    <div class="layer-controls">
+                        <button class="btn btn-small" id="prevLayerBtn">← Previous</button>
+                        <input type="range" id="layerSlider" min="0" max="0" value="0">
+                        <button class="btn btn-small" id="nextLayerBtn">Next →</button>
+                    </div>
+                    <div class="layer-details">
+                        <p><strong>Z Height:</strong> <span id="layerZHeight">—</span> mm</p>
+                        <p><strong>Exposure Area:</strong> <span id="layerExposure">—</span> mm²</p>
+                        <button class="btn btn-primary" id="downloadMaskBtn">Download CAD Mask</button>
+
+                        <!-- Export Options -->
+                        <div class="export-buttons"
+                            style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" id="exportJsonBtn" title="Export all analytics as JSON">
+                                📊 Export JSON
+                            </button>
+                            <button class="btn btn-secondary" id="exportCsvBtn" title="Export layer data as CSV">
+                                📋 Export CSV
+                            </button>
+                            <button class="btn btn-secondary" id="downloadAllMasksBtn"
+                                title="Download all layer masks as ZIP">
+                                📦 Download All Masks
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Exposure Chart -->
+            <section class="chart-section card" id="chartSection" style="display: none;">
+                <h2 class="section-title">Exposure Area Progression</h2>
+                <canvas id="exposureChart"></canvas>
+            </section>
+        </main>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+            <div class="loading-spinner"></div>
+            <p class="loading-text" id="loadingText">Processing...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <!-- Three.js from unpkg with working OrbitControls and STLLoader -->
+    <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="/js/viewer3d.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+
+</html>
